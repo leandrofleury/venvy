@@ -137,8 +137,13 @@ def test_audit_autofetch_on_first_run(tmp_path, monkeypatch):
     monkeypatch.setattr(audit_db, "refresh_database", fake_refresh)
 
     env = _env(tmp_path, "proj", ["requests-2.19.0.dist-info"])
-    # mix_stderr=False so the first-run notice (stderr) doesn't corrupt the JSON stdout.
-    result = CliRunner(mix_stderr=False).invoke(main, ["audit", "--json", "--env", str(env)])
+    # mix_stderr=False (click<8.2) so the first-run notice (stderr) doesn't corrupt the JSON stdout.
+    # click>=8.2 removed mix_stderr (CliRunner separates streams by default).
+    try:
+        runner = CliRunner(mix_stderr=False)
+    except TypeError:
+        runner = CliRunner()
+    result = runner.invoke(main, ["audit", "--json", "--env", str(env)])
     assert calls["n"] == 1                          # auto-fetched exactly once
     assert result.exit_code == 20                   # then found the vulnerability
     payload = json.loads(result.output)
