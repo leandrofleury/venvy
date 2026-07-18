@@ -146,7 +146,9 @@ def test_audit_autofetch_on_first_run(tmp_path, monkeypatch):
     result = runner.invoke(main, ["audit", "--json", "--env", str(env)])
     assert calls["n"] == 1                          # auto-fetched exactly once
     assert result.exit_code == 20                   # then found the vulnerability
-    payload = json.loads(result.output)
+    # click>=8.2 may mix the first-run stderr notice into .output; find the JSON start.
+    out = result.output
+    payload = json.loads(out[out.find("{"):])
     assert payload["environments"][0]["findings"][0]["advisory_id"] == "PYSEC-REQ"
 
 
